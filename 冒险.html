@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古老神庙探险 - 寻宝游戏</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2c3e50, #4a235a);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(10, 25, 47, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #f9d423, #ff8c00, #ff5500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.3rem;
+            color: #a5b1c2;
+            margin-bottom: 20px;
+        }
+        
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .map-container {
+            position: relative;
+            background: #0a192f;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+            min-height: 500px;
+            overflow: hidden;
+        }
+        
+        .treasure-map {
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 69, 19, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(139, 69, 19, 0.3) 0%, transparent 50%),
+                linear-gradient(45deg, #0a192f 0%, #1d2c4d 100%);
+            position: relative;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+        
+        .adventurer {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #4a69bd, #1e3799);
+            border-radius: 50%;
+            top: 10%;
+            left: 10%;
+            transition: all 2s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            box-shadow: 0 0 15px #4a69bd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            z-index: 10;
+        }
+        
+        .location-marker {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            z-index: 5;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        
+        .location-marker.visible {
+            opacity: 1;
+            animation: pulse 2s infinite;
+        }
+        
+        .library { top: 20%; left: 20%; background: rgba(52, 152, 219, 0.5); }
+        .temple { top: 65%; left: 70%; background: rgba(231, 76, 60, 0.5); }
+        .treasure-location { top: 45%; left: 45%; background: rgba(241, 196, 15, 0.7); }
+        
+        .guard {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #c0392b, #e74c3c);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            z-index: 8;
+            opacity: 0;
+            transition: all 0.5s;
+            box-shadow: 0 0 15px #e74c3c;
+        }
+        
+        .guard.active {
+            opacity: 1;
+            animation: shake 0.5s infinite;
+        }
+        
+        .map-path {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        .path-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawPath 3s forwards;
+            stroke: rgba(255, 215, 0, 0.7);
+            stroke-width: 3;
+            fill: none;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 25px 0;
+        }
+        
+        button {
+            padding: 14px 30px;
+            font-size: 1.1rem;
+            background: linear-gradient(to right, #ff8c00, #ff5500);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(255, 140, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 140, 0, 0.6);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button:disabled {
+            background: #4a5568;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .info-panel {
+            background: rgba(15, 32, 58, 0.7);
+            border-radius: 15px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .log {
+            background: rgba(10, 25, 47, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+        }
+        
+        .log-entry {
+            margin-bottom: 12px;
+            padding: 10px;
+            border-radius: 8px;
+            animation: fadeIn 0.5s;
+            border-left: 4px solid;
+        }
+        
+        .success {
+            background: rgba(46, 204, 113, 0.15);
+            border-left-color: #2ecc71;
+        }
+        
+        .error {
+            background: rgba(231, 76, 60, 0.15);
+            border-left-color: #e74c3c;
+        }
+        
+        .info {
+            background: rgba(52, 152, 219, 0.15);
+            border-left-color: #3498db;
+        }
+        
+        .treasure {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(241, 196, 15, 0.2), rgba(243, 156, 18, 0.2));
+            border-radius: 15px;
+            margin-top: 20px;
+            animation: pulse 2s infinite;
+        }
+        
+        .treasure-content {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #f1c40f;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .step {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            z-index: 2;
+            transition: all 0.5s;
+            font-size: 1.2rem;
+        }
+        
+        .step.active {
+            background: linear-gradient(135deg, #ff8c00, #ff5500);
+            box-shadow: 0 0 15px #ff8c00;
+            transform: scale(1.1);
+        }
+        
+        .step.completed {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 25px;
+            right: 25px;
+            height: 4px;
+            background: #2c3e50;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        
+        .progress-bar {
+            position: absolute;
+            top: 50%;
+            left: 25px;
+            height: 4px;
+            background: linear-gradient(to right, #2ecc71, #27ae60);
+            transform: translateY(-50%);
+            z-index: 1;
+            transition: width 0.8s;
+            width: 0%;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            flex: 1;
+            margin: 0 10px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #f1c40f;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #a5b1c2;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0); }
+        }
+        
+        @keyframes drawPath {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+        
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .title-decoration {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .title-decoration i {
+            color: #f1c40f;
+            font-size: 2.5rem;
+        }
+        
+        .map-features {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.7;
+            z-index: 2;
+        }
+        
+        .mountain { top: 5%; left: 5%; }
+        .river { top: 80%; left: 40%; }
+        .forest { top: 30%; left: 80%; }
+        .village { top: 70%; left: 15%; }
+    </style>
+</head>
+<body>
+    <div class="title-decoration">
+        <i class="fas fa-gem floating"></i>
+        <i class="fas fa-map-marked-alt floating" style="animation-delay: 0.5s"></i>
+        <i class="fas fa-treasure-chest floating" style="animation-delay: 1s"></i>
+    </div>
+    
+    <header>
+        <h1>古老神庙探险</h1>
+        <p class="subtitle">跟随地图上的清晰路线，避开守卫，寻找失落的宝藏！</p>
+    </header>
+    
+    <div class="container">
+        <div class="step-indicator">
+            <div class="step completed" id="step1">1</div>
+            <div class="step" id="step2">2</div>
+            <div class="step" id="step3">3</div>
+            <div class="step" id="step4">4</div>
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <div class="game-area">
+            <div class="map-container">
+                <div class="map-features mountain"><i class="fas fa-mountain"></i></div>
+                <div class="map-features river"><i class="fas fa-water"></i></div>
+                <div class="map-features forest"><i class="fas fa-tree"></i></div>
+                <div class="map-features village"><i class="fas fa-home"></i></div>
+                
+                <svg class="map-path" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <path class="path-line" d="M10,20 C30,15 40,30 50,40 C60,50 70,60 80,65 C85,70 90,65 85,55 C80,45 70,40 60,45 C50,50 40,60 45,70" />
+                </svg>
+                
+                <div class="treasure-map">
+                    <div class="adventurer" id="adventurer">
+                        <i class="fas fa-user-secret"></i>
+                    </div>
+                    <div class="location-marker library" id="libraryMarker">
+                        <i class="fas fa-book-open"></i>
+                    </div>
+                    <div class="location-marker temple" id="templeMarker">
+                        <i class="fas fa-place-of-worship"></i>
+                    </div>
+                    <div class="location-marker treasure-location" id="treasureMarker">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div class="guard" id="guard1" style="top: 55%; left: 60%;">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="guard" id="guard2" style="top: 35%; left: 75%;">
+                        <i class="fas fa-helmet-battle"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <div class="log" id="log"></div>
+                
+                <div class="controls">
+                    <button id="startBtn">
+                        <i class="fas fa-play"></i> 开始探险
+                    </button>
+                    <button id="resetBtn" disabled>
+                        <i class="fas fa-redo"></i> 重新开始
+                    </button>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stepCount">0</div>
+                        <div class="stat-label">已完成步骤</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="timeSpent">0s</div>
+                        <div class="stat-label">探险时间</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="successRate">0%</div>
+                        <div class="stat-label">成功率</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="treasure" id="treasure">
+            <div class="treasure-content">
+                <i class="fas fa-trophy"></i> 恭喜！你成功找到了传说中的宝藏！ <i class="fas fa-trophy"></i>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟宝藏地图API
+        class TreasureMap {
+            static getInitialClue() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("在古老的图书馆里找到了第一个线索：一张古老的地图！");
+                    }, 1500);
+                });
+            }
+
+            static decodeAncientScript(clue) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!clue) {
+                            reject("没有线索可以解码!");
+                        }
+                        resolve("成功解读地图！宝藏位于深山中的古老神庙，但要小心守卫！");
+                    }, 2000);
+                });
+            }
+
+            static searchTemple(location) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.4) {
+                            reject("糟糕!被神庙守卫发现了!你需要重新规划路线。");
+                        } else if (random < 0.7) {
+                            reject("暴雨突至，道路被淹没，无法继续前进。");
+                        } else {
+                            resolve("成功避开守卫，找到了一个神秘的箱子！");
+                        }
+                    }, 2500);
+                });
+            }
+
+            static openTreasureBox() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("恭喜!你找到了传说中的宝藏——一颗价值连城的古老宝石！");
+                    }, 1500);
+                });
+            }
+        }
+
+        // 获取DOM元素
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const log = document.getElementById('log');
+        const adventurer = document.getElementById('adventurer');
+        const treasure = document.getElementById('treasure');
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+        const step4 = document.getElementById('step4');
+        const progressBar = document.getElementById('progressBar');
+        const libraryMarker = document.getElementById('libraryMarker');
+        const templeMarker = document.getElementById('templeMarker');
+        const treasureMarker = document.getElementById('treasureMarker');
+        const guard1 = document.getElementById('guard1');
+        const guard2 = document.getElementById('guard2');
+        const stepCount = document.getElementById('stepCount');
+        const timeSpent = document.getElementById('timeSpent');
+        const successRate = document.getElementById('successRate');
+
+        // 游戏状态
+        let gameState = {
+            startTime: null,
+            attempts: 0,
+            successes: 0,
+            currentStep: 0
+        };
+
+        // 添加日志条目
+        function addLogEntry(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // 移动冒险者
+        function moveAdventurer(x, y) {
+            adventurer.style.left = `${x}%`;
+            adventurer.style.top = `${y}%`;
+        }
+
+        // 更新进度
+        function updateProgress(step) {
+            gameState.currentStep = step;
+            stepCount.textContent = step - 1;
+            
+            // 重置所有步骤
+            step1.classList.remove('active', 'completed');
+            step2.classList.remove('active', 'completed');
+            step3.classList.remove('active', 'completed');
+            step4.classList.remove('active', 'completed');
+            
+            // 更新进度条
+            progressBar.style.width = `${(step-1) * 33.33}%`;
+            
+            // 标记已完成步骤
+            for (let i = 1; i < step; i++) {
+                document.getElementById(`step${i}`).classList.add('completed');
+            }
+            
+            // 标记当前步骤
+            if (step <= 4) {
+                document.getElementById(`step${step}`).classList.add('active');
+            }
+        }
+
+        // 显示位置标记
+        function showLocationMarker(marker) {
+            marker.classList.add('visible');
+        }
+
+        // 显示/隐藏守卫
+        function toggleGuard(guard, show) {
+            if (show) {
+                guard.classList.add('active');
+            } else {
+                guard.classList.remove('active');
+            }
+        }
+
+        // 更新游戏统计
+        function updateStats() {
+            if (gameState.startTime) {
+                const currentTime = Math.floor((Date.now() - gameState.startTime) / 1000);
+                timeSpent.textContent = `${currentTime}s`;
+                
+                if (gameState.attempts > 0) {
+                    const rate = Math.round((gameState.successes / gameState.attempts) * 100);
+                    successRate.textContent = `${rate}%`;
+                }
+            }
+        }
+
+        // 使用async/await重写的寻宝过程
+        async function findTreasureWithAsyncAwait() {
+            gameState.attempts++;
+            gameState.startTime = Date.now();
+            
+            // 更新统计的定时器
+            const statsInterval = setInterval(updateStats, 1000);
+            
+            try {
+                // 步骤1: 获取初始线索
+                updateProgress(1);
+                moveAdventurer(20, 20);
+                showLocationMarker(libraryMarker);
+                
+                addLogEntry("开始寻宝冒险...", 'info');
+                addLogEntry("前往古老图书馆寻找线索...", 'info');
+                const clue = await TreasureMap.getInitialClue();
+                addLogEntry(clue, 'success');
+                
+                // 步骤2: 解码古老文字
+                updateProgress(2);
+                moveAdventurer(40, 30);
+                
+                addLogEntry("正在解读古老地图...", 'info');
+                const location = await TreasureMap.decodeAncientScript(clue);
+                addLogEntry(location, 'success');
+                addLogEntry("发现地图上标记了守卫的位置，需要小心避开！", 'info');
+                
+                // 步骤3: 搜索神庙
+                updateProgress(3);
+                moveAdventurer(70, 60);
+                showLocationMarker(templeMarker);
+                toggleGuard(guard1, true);
+                toggleGuard(guard2, true);
+                
+                addLogEntry("前往古老神庙，小心避开守卫...", 'info');
+                const box = await TreasureMap.searchTemple(location);
+                addLogEntry(box, 'success');
+                toggleGuard(guard1, false);
+                toggleGuard(guard2, false);
+                
+                // 步骤4: 打开宝箱
+                updateProgress(4);
+                moveAdventurer(45, 70);
+                showLocationMarker(treasureMarker);
+                
+                addLogEntry("尝试打开神秘的箱子...", 'info');
+                const treasureMessage = await TreasureMap.openTreasureBox();
+                addLogEntry(treasureMessage, 'success');
+                
+                // 显示宝藏
+                treasure.style.display = 'block';
+                updateProgress(5);
+                addLogEntry("冒险成功完成！", 'success');
+                gameState.successes++;
+                
+                // 启用重置按钮
+                resetBtn.disabled = false;
+                
+            } catch (error) {
+                addLogEntry(`任务失败: ${error}`, 'error');
+                addLogEntry("冒险失败了，请重新开始！", 'error');
+                toggleGuard(guard1, false);
+                toggleGuard(guard2, false);
+                resetBtn.disabled = false;
+            } finally {
+                startBtn.disabled = false;
+                clearInterval(statsInterval);
+                updateStats();
+            }
+        }
+
+        // 重置游戏
+        function resetGame() {
+            // 重置UI状态
+            moveAdventurer(10, 20);
+            treasure.style.display = 'none';
+            log.innerHTML = '';
+            updateProgress(1);
+            
+            // 隐藏位置标记和守卫
+            libraryMarker.classList.remove('visible');
+            templeMarker.classList.remove('visible');
+            treasureMarker.classList.remove('visible');
+            toggleGuard(guard1, false);
+            toggleGuard(guard2, false);
+            
+            // 重置按钮状态
+            startBtn.disabled = false;
+            resetBtn.disabled = true;
+            
+            // 重置统计
+            stepCount.textContent = '0';
+            timeSpent.textContent = '0s';
+            successRate.textContent = '0%';
+            
+            gameState.startTime = null;
+        }
+
+        // 事件监听
+        startBtn.addEventListener('click', () => {
+            startBtn.disabled = true;
+            resetBtn.disabled = true;
+            findTreasureWithAsyncAwait();
+        });
+
+        resetBtn.addEventListener('click', resetGame);
+
+        // 初始化游戏
+        resetGame();
+        
+        // 添加一些初始提示
+        addLogEntry("欢迎来到古老神庙探险游戏！", 'info');
+        addLogEntry("地图上已经标记了清晰的路线，但要小心避开守卫！", 'info');
+        addLogEntry("点击'开始探险'按钮开始你的冒险...", 'info');
+    </script>
+</body>
+</html>
